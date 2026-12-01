@@ -16,6 +16,7 @@ Gate the output must satisfy (see RULES.txt):
 Our robot.png is a 1024 x 1024 PNG of 643,717 bytes, inside the caps.
 """
 
+import hashlib
 import os
 import shutil
 import stat
@@ -63,6 +64,18 @@ def main() -> int:
     shutil.copyfile(SOURCE_IMAGE, OUTPUT_PATH)
     # The grader collects outputs as another user: leave it world-readable.
     os.chmod(OUTPUT_PATH, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    # Verify the written output is byte-identical to the shipped image.
+    with open(OUTPUT_PATH, "rb") as f:
+        out_digest = hashlib.sha256(f.read()).hexdigest()
+    with open(SOURCE_IMAGE, "rb") as f:
+        src_digest = hashlib.sha256(f.read()).hexdigest()
+    if out_digest != src_digest:
+        print(
+            f"output verification failed: {OUTPUT_PATH} sha256 {out_digest} "
+            f"!= shipped image sha256 {src_digest}",
+            file=sys.stderr,
+        )
+        return 1
     size = os.path.getsize(OUTPUT_PATH)
     print(f"wrote {OUTPUT_PATH} ({size} bytes)")
     return 0
